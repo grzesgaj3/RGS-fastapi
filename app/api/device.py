@@ -1,7 +1,9 @@
 import calendar
+import threading
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -10,6 +12,9 @@ from app.models import RainReading
 from app.schemas import RainPayload, ReadingOut
 
 router = APIRouter(prefix="/api/device")
+
+_pending_clean = False
+_clean_lock = threading.Lock()
 
 
 @router.post("/upload")
@@ -129,3 +134,42 @@ def chart_data(
         "drillable": current_view != "day",
         "drillTarget": drill_target,
     }
+
+
+@router.post("/trigger-clean")
+def trigger_clean():
+    global _pending_clean
+    with _clean_lock:
+        if _pending_clean:
+            return JSONResponse(
+                status_code=409,
+                content={"message": "Cleaning request is already pending."},
+            )
+        _pending_clean = True
+    return {"message": "Cleaning request sent."}
+
+
+@router.post("/cancel-clean")
+def cancel_clean():
+    global _pending_clean
+    with _clean_lock:
+        was_pending = _pending_clean
+        _pending_clean = False
+    if not was_pending:
+        return {"success": False, "message": "No pending request to cancel."}
+    return {"success": True, "message": "Cleaning request cancelled."}
+
+
+@router.get("/clean-status")
+def clean_status():
+    with _clean_lock:
+        return {"isPending": _pending_clean}
+
+
+@router.get("/commands")
+def commands():
+    global _pending_clean
+    with _clean_lock:
+        should_clean = _pending_clean
+        _pending_clean = False
+    return {"cleanNow": should_clean}
