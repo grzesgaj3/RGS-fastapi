@@ -7,6 +7,7 @@ os.environ["DATABASE_URL"] = "sqlite://"
 
 from fastapi.testclient import TestClient
 
+import app.models  # noqa: F401  # register tables on Base.metadata
 from app.db import Base, SessionLocal, engine
 from app.main import app
 
