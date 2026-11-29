@@ -57,6 +57,27 @@ Tabela `RainReadings` tworzona przez `schema.sql`:
 
 Indeksy: `(sensorid, DeviceTimestamp)`, `(DeviceTimestamp)`, `(CreatedAt)`. W bazie nie ma tabeli czujników, `CHECK`, `deviceId` ani migracji.
 
+## Przykładowe dane
+
+Plik `sample_data.sql` dodaje kilkanaście odczytów z `sensor1` i `sensor2` — tego samego dnia, poprzedniego dnia, w innym miesiącu i w styczniu. Dzięki temu widać działanie wszystkich trzech widoków wykresu.
+
+```bash
+mariadb -h host -u user -p RainDB < sample_data.sql
+```
+
+Skrypt tylko dodaje wiersze. Uruchomiony ponownie doda duplikaty; żeby zacząć od czystej bazy, najpierw uruchom `schema.sql`.
+
+Po załadowaniu danych:
+
+```bash
+curl http://localhost:8080/api/device/logs
+curl 'http://localhost:8080/api/device/chart?view=day&year=2026&month=11&day=29'
+curl 'http://localhost:8080/api/device/chart?view=month&year=2026&month=11'
+curl 'http://localhost:8080/api/device/chart?view=year&year=2026'
+```
+
+Dla widoku `day` na 2026-11-29 suma to `9.4 mm`, a najwyższy słupek godzinny (`10:00`, oba sensory) to `3.5 mm`. Dla `month=11` suma to `14.4 mm`, a dla `year=2026` — `33.9 mm`. Wyniki agregują oba sensory, bo `chart` nie filtruje po `sensorid`.
+
 ## Hooki i punkty wyzwalania
 
 W tym projekcie **nie ma webhooków wychodzących ani hooków cyklu życia FastAPI** (`startup`/`shutdown`, middleware). „Hooki” to punkty, w które zewnętrzny świat wyzwala akcję w API:
@@ -271,6 +292,7 @@ To celowy efekt uboczny metody `GET`: polecenie jest „konsumowane”. Przy ret
 | Ścieżka | Opis |
 | --- | --- |
 | `schema.sql` | Destrukcyjne wyczyszczenie i utworzenie tabeli `RainReadings`. |
+| `sample_data.sql` | Przykładowe odczyty z dwóch czujników do testów wykresu i logów. |
 | `app/main.py` | Aplikacja FastAPI i montaż routera `/api/device`. |
 | `app/api/device.py` | Wszystkie endpointy, agregacja `chart` i stan kolejki czyszczenia. |
 | `app/db.py` | Engine SQLAlchemy, `SessionLocal` i zależność `get_db`. |
