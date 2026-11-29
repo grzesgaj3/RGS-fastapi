@@ -321,6 +321,7 @@ Do pracy z przeładowywaniem kodu:
 | Objaw | Przyczyna i rozwiązanie |
 | --- | --- |
 | `KeyError: 'DATABASE_URL'` przy starcie | Ustaw zmienną `DATABASE_URL` przed uruchomieniem `uvicorn`. |
+| `ERROR 2026 (HY000): SSL is required, but the server does not support it` | Klient próbuje TLS, którego baza nie obsługuje. `app/db.py` ustawia `connect_args={"ssl_disabled": True}` dla PyMySQL; usuń też z `DATABASE_URL` parametry `?ssl-mode=REQUIRED` / `ssl_ca` / `ssl` itd. Jeśli używasz innego dialektu, dostosuj opcję (`ssl_disabled=True` dla mysql-connector, `ssl_mode=DISABLED` dla mysqlclient). |
 | Błąd połączenia z bazą | Sprawdź host, port, użytkownika i czy tabela istnieje (`schema.sql`). |
 | `422` na `/upload` | Wymagane są `millimeters`, `deviceTimestamp` i `sensorid`; data musi być poprawnym ISO-8601. |
 | `409` na `/trigger-clean` | Polecenie już oczekuje — pobierz je przez `/commands` albo anuluj przez `/cancel-clean`. |

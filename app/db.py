@@ -14,7 +14,11 @@ if DATABASE_URL.startswith("sqlite://"):
         poolclass=StaticPool,
     )
 else:
-    engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+    engine = create_engine(
+        DATABASE_URL,
+        pool_pre_ping=True,
+        connect_args={"ssl_disabled": True},
+    )
 
 SessionLocal = sessionmaker(
     bind=engine,
